@@ -13,6 +13,26 @@ import {
   ExpansionPanelListItem
 } from 'gatsby-theme-apollo-docs';
 
+<aside
+  aria-label="Project deprecation notice"
+  style={{ border: '1px solid currentColor', borderInlineStart: '4px solid #b86e00', borderRadius: '6px', padding: '1rem 1.25rem', marginBottom: '1.5rem' }}
+>
+
+**Project status: Deprecated**
+
+This project is being deprecated and will no longer receive new features.
+
+For new installations or when planning a migration, we recommend considering these established alternatives:
+
+* [Secrets Store CSI Driver](https://secrets-store-csi-driver.sigs.k8s.io/)
+* [External Secrets Operator](https://external-secrets.io)
+* [Sealed Secrets](https://github.com/bitnami/sealed-secrets)
+* [SOPS: Secrets OPerationS](https://getsops.io/)
+
+These projects have gained broad adoption and ecosystem support since akv2k8s was first started.
+
+</aside>
+
 Azure Key Vault to Kubernetes (akv2k8s) makes Azure Key Vault secrets, certificates and keys available in Kubernetes and/or your application - in a simple and secure way.
 
 ## The Goals of the Azure Key Vault to Kubernetes project
@@ -57,9 +77,9 @@ The diagram below illustrate the two options:
 
 For more information about the inner workings of Azure Key Vault for Kubernetes, see [How it Works](how-it-works).
 
-## Install both
+## Using the components together
 
-The recommendation is to install both the Controller and the Env Injector, enabling native Kubernetes secrets when needed and transparently injecting environment variables for all other cases.
+Existing installations can use both components: the Controller for native Kubernetes Secrets and the Env Injector for environment variables.
 
 ## When to use the Controller?
 
@@ -85,7 +105,7 @@ Use the Env Injector if:
 
 Go check out [Why use akv2k8s?](why-akv2k8s) to see if that changes your mind.
 
-## Want to get started?
+## Working with an existing installation?
 
 <div>
   <Button
@@ -93,6 +113,6 @@ Go check out [Why use akv2k8s?](why-akv2k8s) to see if that changes your mind.
     color={colors.primary}
     as={<Link to="/quick-start" />}
   >
-    Do the Quick Start!
+    View the Quick Start
   </Button>
  </div>

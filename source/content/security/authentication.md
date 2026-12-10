@@ -3,33 +3,28 @@ title: "Authentication with Azure Key Vault"
 description: "Learn about the different options for authenticating with Azure Key Vault."
 ---
 
-By default both the Controller and the Env Injector will assume it is running on Azure (since Azure Key Vault is most commonly used in Azure) - and use the default AKS credentials for authentication (a Service Principal or Azure Managed Identities) - unless custom authentication is provided.
+**For new installations, use [Azure Workload Identity](../installation/with-azure-workload-identity) wherever your cluster supports it.** Configure it for the akv2k8s Controller and Env-Injector service accounts. This uses short-lived federated credentials instead of a reusable client secret.
 
-For new AKS clusters, Azure Workload Identity is the recommended custom identity integration. See [Installing with Azure Workload Identity](../installation/with-azure-workload-identity) for setup instructions.
+| Configuration | When to use it |
+| --- | --- |
+| Workload Identity with `environment-azidentity` | Recommended. Requires an OIDC issuer, the Workload Identity webhook, and a federated credential for each akv2k8s service account. Setting the auth mode alone does not enable Workload Identity. |
+| `azureCloudConfig` with managed identity | Compatibility option for existing deployments. The cloud config selects a managed identity and does not need a service-principal client secret. |
+| `azureCloudConfig` with a service-principal client secret in `azure.json` | Legacy compatibility only. Do not use this for new installations or mount a cluster-wide client secret into the Env-Injector. Migrate existing installations to Workload Identity or managed identity. |
+| `environment` with a dedicated service principal | Legacy fallback if federation and managed identity are unavailable. Use a least-privilege identity and reference an [existing Kubernetes Secret](../installation/outside-azure-aks#legacy-fallback-with-a-client-secret). |
 
-The Controller and Env-Injector have to handle AKV authentication quite differently, as the Controller is centralized and the Env-Injector executes in context of Pods.
-
-For more details about AKV authentication, see:
-  * [AKV Authentication with the Controller](#akv-authentication-with-the-controller) for AKV Controller authentication options
-  * [AKV Authentication with the Env-Injector](#akv-authentication-with-the-env-injector) for AKV Env-Injector authentication options
+The Helm chart defaults to `azureCloudConfig` for compatibility. That default does not tell you whether your deployment uses managed identity or a client secret; the contents of the cloud config determine that. Likewise, `environment-azidentity` selects the Azure SDK credential chain and can use other credentials if configured. Remove old client-secret environment variables and Secret references when migrating to Workload Identity.
 
 ## AKV Authentication with the Controller
 
-The Controller will need AKV credentials to get Secrets from AKV and store them as Kubernetes Secrets or Config Maps. **If the default option (AKS credentials) works for you, use that.** If not, use custom authentication by setting `controller.keyVaultAuth` to `environment` or `environment-azidentity` and pick one of the [Authentication options](#custom-akv-authentication-options) described below.
+The Controller reads Azure Key Vault objects and syncs them to Kubernetes Secrets or ConfigMaps. Grant its identity only the [Key Vault permissions](authorization) it needs. `controller.keyVaultAuth` overrides `global.keyVaultAuth` for the Controller.
 
 For more details, see the [akv2k8s Helm chart](https://github.com/SparebankenVest/public-helm-charts/tree/master/stable/akv2k8s/README.md).
 
 ## AKV Authentication with the Env-Injector
 
-The Env-Injector execute locally inside Pods and needs AKV credentials to download and inject secrets into container programs. You can either use default authentication (AKS credentials) or custom authentication. The Env-Injector also needs to access the registry where the container image is stored (ACR for example), thus make sure you provide authentication which has read rights to your registry.
+The Env-Injector is the admission webhook. It may need read access to a private registry to inspect the image's startup command. The injected `azure-keyvault-env` process runs inside the workload pod and reads Key Vault at startup.
 
-Use the following decision tree to find the best option:
-
-![Authentication decision tree](https://embed.creately.com/9XlkIhybc1S?type=svg)
-
-> **For multi-tenant environments (using namespaces as isolation), disabling the Auth Service and pass AKV credentials to each Pod is currently the only viable option.**
-
-Fore more details, see the [Helm Chart](https://github.com/SparebankenVest/public-helm-charts/tree/master/stable/akv2k8s/README.md) and which custom AKV authentication options are available below.
+With `env_injector.authService: true`, the workload obtains a Key Vault access token from the injector's auth service. Workload Identity on the injector does not give each application its own Azure identity. If you disable the auth service for per-workload credentials, the injected `azure-keyvault-env` process in the 1.8 release line uses the legacy environment credential provider; it does not consume the projected Workload Identity token directly. `env_injector.keyVaultAuth` overrides `global.keyVaultAuth` for the injector, not for the injected process.
 
 ### Using Azure Workload Identity
 
@@ -44,7 +39,7 @@ When used with Azure Workload Identity, the workload identity webhook injects th
 
 ## Custom AKV Authentication Options
 
-The following authentication options are available:
+Prefer federation to long-lived credentials. The options below describe the credential providers; `DefaultAzureCredential` is used by the Controller and Env-Injector with `environment-azidentity`.
 
 | Authentication type |	Environment variable         | Description |
 | ------------------- | ---------------------------- | ------------ |
@@ -61,6 +56,6 @@ The following authentication options are available:
 |                     | `AZURE_USERNAME`             | The username to sign in with.
 |                     | `AZURE_PASSWORD`             | The password to sign in with. |
 
-**Note: These env variables are sensitive and should be stored in a Kubernetes `Secret` resource, then referenced by [Using Secrets as Environment Variables](https://kubernetes.io/docs/concepts/configuration/secret/#using-secrets-as-environment-variables).** 
+Store sensitive values in an existing Kubernetes `Secret` and reference it from the chart. Do not put client secrets or passwords in Helm command-line arguments or values files.
 
 See the [Azure SDK for Go authentication overview](https://learn.microsoft.com/en-us/azure/developer/go/sdk/authentication/authentication-overview) for environment-based authentication details.
