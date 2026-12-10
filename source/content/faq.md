@@ -41,16 +41,6 @@ https://kubernetes.io/docs/concepts/configuration/secret/#restrictions
 
 ## What are the different Azure Key Vault authentication options available?
 
-For the Controller:
+Use [Azure Workload Identity](installation/with-azure-workload-identity) with `environment-azidentity` for new Controller and Env-Injector installations. The chart defaults to `azureCloudConfig` for compatibility. That mode can use managed identity or a legacy client secret; avoid the client-secret configuration for new installs.
 
-1. Using built-in AKS cluster credentials from azure cloud config (default)
-2. Using custom credentials through environment variables
-3. Using Azure Workload Identity with `environment-azidentity`
-
-For the Env-Injector:
-
-Same 3 options as for the Controller, plus:
-
-1. Disable the env-injector auth service and pass credentials directly to your pod through environment variables or Azure Workload Identity
-
-For more information, see [Authentication](security/authentication).
+With the Env-Injector auth service enabled, injected workloads use the injector's Azure identity. See [Authentication](security/authentication) for the distinction between injector identity and credentials configured directly on workloads.

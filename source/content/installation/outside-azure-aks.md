@@ -5,19 +5,9 @@ description: "Learn how to install Azure Key Vault to Kubernetes outside Azure A
 
 > Make sure to check the [requirements](requirements) before installing.
 
-Azure Key Vault is a Microsoft Azure product and Azure Key Vault to Kubernetes (akv2k8s) is most commonly used on Azure AKS (see [Installing on Azure AKS](on-azure-aks)), but can also be used outside Azure AKS. Because of this a few more settings needs to be provided in order to have akv2k8s run successfully outside Azure AKS.
+**Use [Azure Workload Identity](with-azure-workload-identity) if your cluster supports federation.** Outside AKS, obtain the OIDC issuer URL from your Kubernetes provider and configure the Workload Identity webhook. Do not rely on the chart's `azureCloudConfig` default, which expects Azure cloud configuration.
 
 Akv2k8s rely heavily on Helm to configure its Kubernetes resources. If Helm is not an option, see [Installing without Helm](without-helm).
-
-## Configurations
-
-The akv2k8s Helm chart support many [configuration options](https://github.com/SparebankenVest/public-helm-charts/blob/master/stable/akv2k8s/README.md#configuration). Here is a set of mandatory settings that must be provided in order to run akv2k8s outside Azure AKS:
-
-```
---set global.keyVaultAuth=environment
-``` 
-
-The above settings tells akv2k8s to look for Azure Key Vault credentials in environment variables. Use `global.keyVaultAuth=environment-azidentity` instead when the cluster provides Azure SDK `DefaultAzureCredential` inputs, for example with Azure Workload Identity. The available options are documented by Microsoft here: https://kubernetes.io/docs/concepts/configuration/secret/#using-secrets-as-environment-variables (see example below).
 
 ## Other Configurations
 
@@ -36,9 +26,9 @@ kubectl create ns akv2k8s
 
 ...or provide `--create-namespace` with Helm 3.
 
-### Installing with Helm outside Azure AKS
+### Legacy fallback with a client secret
 
-When running **inside** Azure AKS, Akv2k8s will use the AKS cluster credentials by default to authenticate with Azure Key Vault. **Outside** Azure AKS - credentials must be provided by setting `env_injector.keyVaultAuth=environment` and provide credentials as documented under [Authentication](../security/authentication).
+Use this fallback only if federation and managed identity are unavailable. Use a dedicated service principal with the minimum required permissions. Provision a Kubernetes Secret named `akv2k8s-azure-credentials` in the release namespace with the keys `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, and `AZURE_CLIENT_SECRET`. Keep the secret value out of Helm values and command-line arguments.
 
 Add Helm repository:
 
@@ -47,15 +37,19 @@ helm repo add spv-charts https://charts.spvapi.no
 helm repo update
 ```
 
-Example of installing akv2k8s using client-id/secret as Azure Key Vault credentials:
+Save these values in `values.yaml`. `global.envFromSecret` supplies the existing Secret to both akv2k8s components. Use `controller.envFromSecret` and `env_injector.envFromSecret` instead if the components use separate identities.
 
+```yaml
+global:
+  keyVaultAuth: environment
+  envFromSecret:
+    - name: akv2k8s-azure-credentials
 ```
+
+```bash
 helm upgrade --install akv2k8s spv-charts/akv2k8s \
   --namespace akv2k8s \
-  --set global.keyVaultAuth=environment \
-  --set global.env.AZURE_TENANT_ID=<tenant-id> \
-  --set global.env.AZURE_CLIENT_ID=<client-id> \
-  --set global.env.AZURE_CLIENT_SECRET=<client-secret>
+  --values values.yaml
 ```
 
 ### Legacy Charts

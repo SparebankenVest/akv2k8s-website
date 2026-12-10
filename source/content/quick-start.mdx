@@ -14,24 +14,14 @@ import {
 
 ## Installation
 
-See [installation](installation).
+Install akv2k8s using [Azure Workload Identity](installation/with-azure-workload-identity). If your cluster cannot use federation, see the [authentication options](security/authentication).
 
 </ExpansionPanelListItem>
 <ExpansionPanelListItem number="2">
 
-## Ensure Kubernetes can access objects in Azure Key Vault
+## Grant the Controller access to Azure Key Vault
 
-By default akv2k8s use the AKS cluster credentials to authenticate with Azure Key Vault (if you run outside Azure, see using [custom credentials](security/authentication)). Run the following command to authorize akv2k8s to access `secret`-objects in Azure Key Vault.
-
-```bash
-az keyvault set-policy \
-  -n <azure key vault name> \
-  --secret-permissions get \
-  --spn <service principal id> \ 
-  --subscription <azure subscription>
-```
-
-For more details and options, check out [authentication](security/authentication) and [authorization](security/authorization).
+Grant the identity configured for the Controller permission to read secrets from the vault. For an Azure RBAC vault, use the **Key Vault Secrets User** role at the vault scope. For a vault using access policies, grant `get` on secrets. See [Key Vault authorization](security/authorization) for both permission models.
 
 </ExpansionPanelListItem>
 <ExpansionPanelListItem number="3">

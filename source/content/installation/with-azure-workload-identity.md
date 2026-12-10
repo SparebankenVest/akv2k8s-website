@@ -3,7 +3,7 @@ title: "Installing with Azure Workload Identity"
 description: "Learn how to run akv2k8s with Azure Workload Identity"
 ---
 
-Azure Workload Identity can be used with akv2k8s by setting Key Vault authentication to `environment-azidentity`. This makes the Controller and Env-Injector use Azure SDK `DefaultAzureCredential`, which can authenticate from the projected workload identity token.
+**Azure Workload Identity is the recommended setup for new akv2k8s installations.** Configure federated credentials for the Controller and Env-Injector service accounts, and set `global.keyVaultAuth: environment-azidentity` so both components can use their projected tokens through Azure SDK `DefaultAzureCredential`.
 
 ## Requirements
 
@@ -13,7 +13,7 @@ In addition to the default [requirements](requirements), the Kubernetes cluster 
 * OIDC issuer URL configured for the cluster
 * A managed identity with access to the Azure Key Vault objects akv2k8s should read
 
-See the [Azure Workload Identity documentation](https://azure.github.io/azure-workload-identity/docs/) for cluster setup details.
+On AKS, [enable the OIDC issuer and Workload Identity](https://learn.microsoft.com/en-us/azure/aks/workload-identity-deploy-cluster). On other clusters, see the [Azure Workload Identity documentation](https://azure.github.io/azure-workload-identity/docs/) for cluster setup.
 
 ## Create a Managed Identity
 
@@ -26,23 +26,17 @@ az identity create \
   --resource-group "${RG_NAME}"
 ```
 
-Grant the identity access to Azure Key Vault:
+Get the client ID for the service account annotation:
 
 ```bash
-export KEYVAULT_NAME="<keyvault-name>"
 export USER_ASSIGNED_CLIENT_ID="$(az identity show \
   --resource-group "${RG_NAME}" \
   --name "${USER_ASSIGNED_IDENTITY_NAME}" \
   --query 'clientId' \
   -o tsv)"
-
-az keyvault set-policy \
-  --name "${KEYVAULT_NAME}" \
-  --secret-permissions get \
-  --certificate-permissions get \
-  --key-permissions get \
-  --spn "${USER_ASSIGNED_CLIENT_ID}"
 ```
+
+Grant the identity only the [Key Vault permissions](../security/authorization) it needs. If the Env-Injector uses this identity to inspect private ACR images, also grant the required registry read permissions. The example shares one identity for simplicity; use separate identities and client IDs when the Controller and Env-Injector need different permissions.
 
 ## Configure Federated Credentials
 
@@ -58,7 +52,7 @@ export OIDC_ISSUER_URL="$(az aks show \
   -o tsv)"
 ```
 
-Create a federated credential for the controller service account:
+If you are outside AKS, set `OIDC_ISSUER_URL` to your cluster's issuer. Create a federated credential for the controller service account. Use the actual namespace and service account name Helm will deploy; the examples assume release and namespace `akv2k8s`.
 
 ```bash
 export SERVICE_ACCOUNT_NAMESPACE="akv2k8s"
@@ -88,7 +82,7 @@ az identity federated-credential create \
 
 ## Install with Helm
 
-Set `global.keyVaultAuth` to `environment-azidentity`, label the Controller and Env-Injector pods and service accounts, and provide the managed identity client ID through the service account annotation.
+Set `global.keyVaultAuth` to `environment-azidentity`, label the Controller and Env-Injector pods, and annotate each service account with its managed identity client ID. For the auth-service setup shown here, the injected process obtains its Key Vault access token from the injector.
 
 ```yaml
 global:
@@ -98,24 +92,24 @@ controller:
     azure.workload.identity/use: "true"
   serviceAccount:
     annotations:
-      azure.workload.identity/client-id: <managed-identity-client-id>
-    labels:
-      azure.workload.identity/use: "true"
+      azure.workload.identity/client-id: "<managed-identity-client-id>"
 env_injector:
+  authService: true
   podLabels:
     azure.workload.identity/use: "true"
   serviceAccount:
     annotations:
-      azure.workload.identity/client-id: <managed-identity-client-id>
-    labels:
-      azure.workload.identity/use: "true"
+      azure.workload.identity/client-id: "<managed-identity-client-id>"
 ```
 
 Apply those values when installing or upgrading akv2k8s:
 
 ```bash
+helm repo add spv-charts https://charts.spvapi.no
+helm repo update
 helm upgrade --install akv2k8s spv-charts/akv2k8s \
   --namespace akv2k8s \
+  --create-namespace \
   --values values.yaml
 ```
 
@@ -123,4 +117,4 @@ helm upgrade --install akv2k8s spv-charts/akv2k8s \
 
 `environment-azidentity` uses Azure SDK `DefaultAzureCredential`. In a Workload Identity setup, the Azure Workload Identity webhook injects the required environment variables and token file into the akv2k8s pods.
 
-If `azure.workload.identity/client-id` is not set on the service account, provide `AZURE_CLIENT_ID` another way that is visible to the Controller and Env-Injector pods.
+When upgrading, remove old client-secret environment variables and Secret references, and check that `controller.keyVaultAuth` and `env_injector.keyVaultAuth` do not override the global setting. Verify that the updated pods receive projected workload identity tokens and that secret sync and injection still work before retiring the old credentials.
