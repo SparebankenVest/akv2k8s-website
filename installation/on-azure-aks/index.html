@@ -135,6 +135,7 @@
 <li><code class="language-text">global.keyVaultAuth</code> - set to <code class="language-text">environment-azidentity</code> with the federated identity setup described above. Check for component-specific overrides when upgrading.</li>
 <li><code class="language-text">global.logLevel</code> - is <code class="language-text">info</code> by default. To increase log level use either <code class="language-text">debug</code> or <code class="language-text">trace</code>.</li>
 <li><code class="language-text">global.logFormat</code> - is <code class="language-text">text</code> by default. To use json, set log format to <code class="language-text">json</code>.</li>
+<li><code class="language-text">env_injector.networkPolicy.enabled</code> - set to <code class="language-text">true</code> (chart 2.9.0 and later) to create an ingress NetworkPolicy for the Env Injector. It is <code class="language-text">false</code> by default, and we recommend enabling it. Use <code class="language-text">env_injector.networkPolicy.webhookFrom</code> and <code class="language-text">env_injector.networkPolicy.httpAndMtlsFrom</code> to restrict which peers can reach the webhook TLS port and the HTTP/mTLS ports. Your cluster&#x27;s network plugin must enforce NetworkPolicies.</li>
 </ul>
 <h2 id="installation" style="position:relative"><a class="headingLink" href="#installation">Installation</a></h2>
 <h3 id="create-a-dedicated-namespace" style="position:relative"><a class="headingLink" href="#create-a-dedicated-namespace">Create a dedicated namespace</a></h3>
