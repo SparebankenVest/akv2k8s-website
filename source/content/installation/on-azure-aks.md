@@ -18,6 +18,7 @@ The akv2k8s Helm chart support many [configuration options](https://github.com/S
 * `global.keyVaultAuth` - set to `environment-azidentity` with the federated identity setup described above. Check for component-specific overrides when upgrading.
 * `global.logLevel` - is `info` by default. To increase log level use either `debug` or `trace`.
 * `global.logFormat` - is `text` by default. To use json, set log format to `json`.
+* `env_injector.networkPolicy.enabled` - set to `true` (chart 2.9.0 and later) to create an ingress NetworkPolicy for the Env Injector. It is `false` by default, and we recommend enabling it. Use `env_injector.networkPolicy.webhookFrom` and `env_injector.networkPolicy.httpAndMtlsFrom` to restrict which peers can reach the webhook TLS port and the HTTP/mTLS ports. Your cluster's network plugin must enforce NetworkPolicies.
 
 ## Installation
 

@@ -13,6 +13,7 @@ Akv2k8s rely heavily on Helm to configure its Kubernetes resources. If Helm is n
 
 * `global.logLevel` - is `info` by default. To increase log level use either `debug` or `trace`.
 * `global.logFormat` - is `text` by default. To use json, set log format to `json`.
+* `env_injector.networkPolicy.enabled` - set to `true` (chart 2.9.0 and later) to create an ingress NetworkPolicy for the Env Injector. It is `false` by default, and we recommend enabling it. Use `env_injector.networkPolicy.webhookFrom` and `env_injector.networkPolicy.httpAndMtlsFrom` to restrict which peers can reach the webhook TLS port and the HTTP/mTLS ports. Your cluster's network plugin must enforce NetworkPolicies.
 
 ## Installation
 

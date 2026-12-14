@@ -82,7 +82,7 @@ az identity federated-credential create \
 
 ## Install with Helm
 
-Set `global.keyVaultAuth` to `environment-azidentity`, label the Controller and Env-Injector pods, and annotate each service account with its managed identity client ID. For the auth-service setup shown here, the injected process obtains its Key Vault access token from the injector.
+Set `global.keyVaultAuth` to `environment-azidentity`, label the Controller and Env-Injector pods, and annotate each service account with its managed identity client ID. For the auth-service setup shown here, the injected process obtains its Key Vault access token from the injector. The values also enable the Env Injector ingress NetworkPolicy (`env_injector.networkPolicy.enabled`, chart 2.9.0 and later), which we recommend for all installations; your cluster's network plugin must enforce NetworkPolicies.
 
 ```yaml
 global:
@@ -95,6 +95,8 @@ controller:
       azure.workload.identity/client-id: "<managed-identity-client-id>"
 env_injector:
   authService: true
+  networkPolicy:
+    enabled: true
   podLabels:
     azure.workload.identity/use: "true"
   serviceAccount:
