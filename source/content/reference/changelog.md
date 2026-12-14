@@ -6,13 +6,35 @@ description: "Functional changes in akv2k8s releases"
 # Changelog
 
 This page records the user-visible changes in akv2k8s releases. The current
-release line is `1.8.x`, with component releases `controller-1.8.4`,
-`webhook-1.8.4`, and `vaultenv-1.8.4`.
+release line is `1.9.x`, with Docker images `azure-keyvault-controller`,
+`azure-keyvault-webhook`, and `azure-keyvault-env` at version `1.9.0`.
 
 Dependency-only, base-image, and CI-only changes are omitted unless they affect
 installation or supported platforms. Use the current installation and reference
-pages when deploying 1.8; older entries are release history, not configuration
+pages when deploying 1.9; older entries are release history, not configuration
 guidance.
+
+## 1.9
+
+### 1.9.0
+
+- akv2k8s is deprecated and will no longer receive new features. See the
+  project README for recommended migration alternatives.
+- The Env Injector webhook now parses image references before looking up
+  registry credentials. For Azure Container Registry (ACR), it validates the
+  registry hostname and exchanges an Azure Resource Manager access token for a
+  registry token instead of passing service principal credentials directly to
+  the registry.
+- ACR token exchanges and authenticated requests are restricted to the
+  registry's HTTPS origin. Other registries still support Kubernetes image pull
+  secrets, Docker credentials, and Google and Amazon registry helpers.
+- Helm chart 2.9.0 adds an optional Env Injector ingress NetworkPolicy,
+  enabled with `env_injector.networkPolicy.enabled=true`. Enabling it is
+  recommended.
+- Generated mTLS client certificates now use 3072-bit RSA keys.
+- Docker images `spvest/azure-keyvault-controller`,
+  `spvest/azure-keyvault-webhook`, and `spvest/azure-keyvault-env` are
+  published as `1.9.0`.
 
 ## 1.8
 

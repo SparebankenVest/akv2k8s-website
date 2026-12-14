@@ -33,6 +33,8 @@ cd public-helm-charts
 helm template akv2k8s ./stable/akv2k8s/ <options>
 ```
 
+When generating templates, we recommend adding `--set env_injector.networkPolicy.enabled=true` (chart 2.9.0 and later) to include the Env Injector ingress NetworkPolicy.
+
 ## Options and more
 
 For more details about installation options, see the [Helm chart](https://github.com/SparebankenVest/public-helm-charts/tree/master/stable/akv2k8s)
